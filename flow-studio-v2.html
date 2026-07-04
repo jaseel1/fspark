@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flow Studio — Financial Literacy 101 Ops Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
+<style>
+  :root{
+    --ink:#1B2A41; --ink-2:#2A3B54; --paper:#FAFAF7; --line:#E4E2DA;
+    --mut:#6B7280; --code-bg:#14202F; --code-fg:#D7E0EC;
+    --acc:#3366CC;
+    --r:10px;
+    --font-ui:'Inter',system-ui,-apple-system,sans-serif;
+    --font-disp:'Space Grotesk','Inter',system-ui,sans-serif;
+    --font-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:var(--font-ui);background:var(--paper);color:var(--ink);overflow:hidden}
+  button{font-family:var(--font-ui);cursor:pointer;border:none;background:none;color:inherit}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+  .app{display:grid;grid-template-columns:264px 1fr;grid-template-rows:56px 1fr;height:100vh}
+
+  /* ── Top bar ─────────────────────────── */
+  .topbar{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--ink);color:#fff}
+  .brand{font-family:var(--font-disp);font-weight:700;font-size:17px;letter-spacing:.02em;white-space:nowrap}
+  .brand small{display:block;font-family:var(--font-ui);font-weight:400;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8FA3BF;margin-top:1px}
+  .modes{display:flex;background:#0F1B2B;border-radius:8px;padding:3px;margin-left:8px}
+  .modes button{padding:6px 14px;border-radius:6px;font-size:12.5px;font-weight:600;color:#8FA3BF}
+  .modes button.on{background:var(--acc);color:#fff}
+  .top-actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tbtn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;font-size:12.5px;font-weight:600;background:#0F1B2B;color:#D7E0EC;border:1px solid #2A3B54}
+  .tbtn:hover{background:#182A40}
+  .tbtn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+  .tbtn svg{width:14px;height:14px;flex:none}
+
+  /* ── Sidebar: the handbook ───────────── */
+  .side{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+  .side-head{padding:16px 16px 10px}
+  .side-head .eyebrow{font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+  .chapters{flex:1;overflow-y:auto;padding:4px 10px 10px}
+  .chap{width:100%;text-align:left;display:grid;grid-template-columns:26px 1fr;gap:10px;padding:10px;border-radius:var(--r);margin-bottom:4px;border:1px solid transparent}
+  .chap:hover{background:#F4F3EE}
+  .chap.on{background:#F0F4FB;border-color:color-mix(in srgb,var(--c) 40%,transparent)}
+  .chap .no{font-family:var(--font-disp);font-weight:700;font-size:15px;color:var(--c);padding-top:1px}
+  .chap .t{font-size:13px;font-weight:600;line-height:1.3}
+  .chap .owner{display:inline-block;margin-top:4px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);border:1px solid color-mix(in srgb,var(--c) 30%,#fff);padding:2px 7px;border-radius:99px}
+  .chap.dirty .t::after{content:" •";color:#C43D3D}
+  .side-foot{padding:12px;border-top:1px solid var(--line);display:grid;gap:6px}
+  .sbtn{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--ink-2);border:1px dashed var(--line)}
+  .sbtn:hover{background:#F4F3EE}
+  .sbtn svg{width:14px;height:14px;color:var(--mut)}
+
+  /* ── Workspace ───────────────────────── */
+  .work{display:flex;min-width:0;min-height:0}
+  .pane-editor,.pane-preview{min-width:0;min-height:0;display:flex;flex-direction:column}
+  .pane-editor{background:var(--code-bg)}
+  .pane-preview{background:var(--paper)}
+  .splitter{width:7px;cursor:col-resize;background:var(--line);flex:none;position:relative}
+  .splitter::after{content:"";position:absolute;inset:0;margin:auto;width:2px;height:34px;border-radius:2px;background:#C9C6BB}
+  .splitter:hover{background:#D8D5CB}
+  body.mode-edit .pane-preview, body.mode-edit .splitter{display:none}
+  body.mode-edit .pane-editor{flex:1 !important}
+  body.mode-view .pane-editor, body.mode-view .splitter{display:none}
+  body.mode-view .pane-preview{flex:1 !important}
+
+  .pane-label{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+  .pane-editor .pane-label{color:#7E93AE;border-bottom:1px solid #22344C}
+  .pane-preview .pane-label{color:var(--mut);border-bottom:1px solid var(--line)}
+  .pane-label .right{margin-left:auto;display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0}
+
+  textarea#code{flex:1;width:100%;resize:none;border:none;outline:none;background:transparent;color:var(--code-fg);font-family:var(--font-mono);font-size:12.8px;line-height:1.65;padding:14px 16px;tab-size:2;white-space:pre;overflow:auto}
+  .editor-status{padding:7px 14px;font-size:11.5px;font-family:var(--font-mono);border-top:1px solid #22344C;color:#7E93AE;min-height:32px}
+  .editor-status.err{color:#FF9D9D;background:#2A1620}
+  .editor-status.ok{color:#8FD8B0}
+
+  .canvas-wrap{flex:1;overflow:auto;position:relative}
+  .canvas{padding:28px;min-width:min-content;transform-origin:0 0}
+  .canvas svg{display:block;max-width:none !important;height:auto}
+  .zoombar{position:absolute;right:14px;bottom:14px;display:flex;gap:2px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px rgba(27,42,65,.08);overflow:hidden}
+  .zoombar button{padding:7px 11px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+  .zoombar button:hover{background:#F4F3EE}
+  .render-err{margin:28px;padding:16px 18px;border:1px solid #E8B4B4;background:#FCF1F1;border-radius:var(--r);color:#8E2C2C;font-size:13px;line-height:1.55}
+  .render-err code{font-family:var(--font-mono);font-size:12px}
+
+  /* preview header strip = handbook page header */
+  .sheet-head{display:flex;align-items:baseline;gap:12px;padding:16px 28px 0}
+  .sheet-head .no{font-family:var(--font-disp);font-weight:700;font-size:26px;color:var(--acc)}
+  .sheet-head .t{font-family:var(--font-disp);font-weight:700;font-size:19px}
+  .sheet-head .owner{margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+
+  /* ── Modal (rename / new / help) ─────── */
+  dialog{border:none;border-radius:14px;padding:0;max-width:560px;width:92vw;box-shadow:0 24px 70px rgba(27,42,65,.3);max-height:88vh;overflow:auto}
+  .gs-steps{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin:8px 0}
+  .gs-steps li{margin-bottom:6px}
+  .gs-code{font-family:var(--font-mono);font-size:10.5px;line-height:1.5;background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:10px;max-height:150px;overflow:auto;white-space:pre;user-select:all}
+  .gs-row{display:flex;gap:8px;align-items:center;margin-top:6px}
+  .gs-row input{flex:1}
+  .switch{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;margin-top:12px;cursor:pointer}
+  .switch input{width:auto}
+  dialog::backdrop{background:rgba(27,42,65,.45)}
+  .dlg{padding:22px}
+  .dlg h3{font-family:var(--font-disp);font-size:17px;margin-bottom:14px}
+  .dlg label{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:12px 0 5px}
+  .dlg input{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;font-family:var(--font-ui)}
+  .dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+  .dlg .btn{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600}
+  .dlg .btn.ghost{border:1px solid var(--line)}
+  .dlg .btn.go{background:var(--ink);color:#fff}
+  .hint{font-size:12px;color:var(--mut);line-height:1.55;margin-top:8px}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;font-size:12.5px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:60}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+
+  /* ── Print: the handbook pages ───────── */
+  #printArea{display:none}
+  @media print{
+    @page{size:A4 landscape;margin:10mm}
+    body{overflow:visible}
+    .app,.toast,dialog{display:none !important}
+    #printArea{display:block}
+    .ppage{page-break-after:always;display:flex;flex-direction:column;height:96vh}
+    .ppage:last-child{page-break-after:auto}
+    .phead{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid var(--pc,#1B2A41);padding-bottom:6px;margin-bottom:10px}
+    .phead .no{font-family:var(--font-disp);font-weight:700;font-size:20px;color:var(--pc,#1B2A41)}
+    .phead .t{font-family:var(--font-disp);font-weight:700;font-size:15px}
+    .phead .own{margin-left:auto;font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--pc,#1B2A41)}
+    .pbody{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .pbody svg{max-width:100%;max-height:100%;width:auto;height:auto}
+    .pfoot{font-size:8.5px;color:#9AA2AE;padding-top:6px;border-top:1px solid #E4E2DA;display:flex;justify-content:space-between}
+  }
+
+  @media (max-width:860px){
+    .app{grid-template-columns:1fr}
+    .side{display:none}
+    .brand small{display:none}
+  }
+</style>
+</head>
+<body class="mode-split">
+
+<div class="app">
+  <!-- ═══ TOP BAR ═══ -->
+  <header class="topbar">
+    <div class="brand">Flow Studio<small>Financial Literacy 101 · Ops Handbook</small></div>
+    <div class="modes" role="tablist" aria-label="View mode">
+      <button id="mEdit"  onclick="setMode('edit')">Code</button>
+      <button id="mSplit" onclick="setMode('split')" class="on">Split</button>
+      <button id="mView"  onclick="setMode('view')">Preview</button>
+    </div>
+    <div class="top-actions">
+      <button class="tbtn" id="gsBtn" onclick="openSheetsSetup()" title="Connect Google Sheets">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+        <span id="gsChip">Sheets: off</span>
+      </button>
+      <button class="tbtn" id="gsSave" onclick="saveToSheets(false)" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v10m0 0l-4-4m4 4l4-4"/><path d="M4 17a8 8 0 0016 0"/></svg>Sync now
+      </button>
+      <button class="tbtn" onclick="downloadSVG()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>SVG</button>
+      <button class="tbtn" onclick="downloadPNG()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>PNG</button>
+      <button class="tbtn" onclick="downloadCode()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg>.mmd</button>
+      <button class="tbtn" onclick="printCurrent()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v7H6z"/></svg>Print</button>
+      <button class="tbtn primary" onclick="printAll()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h13v13H4zM7 7h13v13H7z"/></svg>Print handbook</button>
+    </div>
+  </header>
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside class="side">
+    <div class="side-head"><div class="eyebrow">Chapters — one page per team</div></div>
+    <nav class="chapters" id="chapterList"></nav>
+    <div class="side-foot">
+      <button class="sbtn" onclick="openNew()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>New diagram</button>
+      <button class="sbtn" onclick="renameCurrent()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16.5 3.5l4 4L8 20l-5 1 1-5L16.5 3.5z"/></svg>Rename / owner</button>
+      <button class="sbtn" onclick="deleteCurrent()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3m-8 0l1 13h8l1-13"/></svg>Delete diagram</button>
+      <button class="sbtn" onclick="exportProject()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>Save project (.json)</button>
+      <button class="sbtn" onclick="fileInput.click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21V9m0 0l-4 4m4-4l4 4M4 3h16"/></svg>Open project / .mmd</button>
+      <input type="file" id="fileInput" accept=".json,.mmd,.txt,.md" hidden onchange="importFile(this.files[0]);this.value=''">
+    </div>
+  </aside>
+
+  <!-- ═══ WORKSPACE ═══ -->
+  <main class="work" id="work">
+    <section class="pane-editor" id="paneEditor" style="flex:0 0 46%">
+      <div class="pane-label">Mermaid source
+        <span class="right"><button class="tbtn" style="padding:4px 10px" onclick="copyCode()">Copy</button></span>
+      </div>
+      <textarea id="code" spellcheck="false" aria-label="Mermaid source code"></textarea>
+      <div class="editor-status" id="status">Ready.</div>
+    </section>
+
+    <div class="splitter" id="splitter" title="Drag to resize" aria-hidden="true"></div>
+
+    <section class="pane-preview" id="panePreview" style="flex:1">
+      <div class="pane-label">Rendered preview
+        <span class="right" id="renderTime" style="color:var(--mut);font-weight:500"></span>
+      </div>
+      <div class="sheet-head" id="sheetHead"></div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <div class="canvas" id="canvas"></div>
+        <div class="zoombar">
+          <button onclick="zoomBy(-0.15)" aria-label="Zoom out">−</button>
+          <button onclick="zoomFit()" id="zoomLabel" aria-label="Fit to window">Fit</button>
+          <button onclick="zoomBy(0.15)" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- modal + toast + print area -->
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="toast" id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+/* ═════════════════════════════════════════════════════════════
+   Flow Studio — zero-backend mermaid workbench.
+   All state lives in the `project` object below. Nothing is
+   written to disk or any server; use “Save project” to persist.
+   ═════════════════════════════════════════════════════════════ */
+
+const PALETTE = ['#3366CC','#2E9E63','#4747C2','#C47F1D','#C43D3D','#0B8A6D','#8A3FC4','#1B2A41'];
+
+const project = { name: 'financial-literacy-101-handbook', diagrams: [
+{ id:'d1', title:'North Star — whole business on one page', owner:'Leadership', color:'#8A3FC4', code:
+`flowchart LR
+  A["ACQUIRE\\nMeta Ads + WhatsApp + Organic"] --> B["BOOK\\nDemo scheduled, under 5 min touch"]
+  B --> C["DEMO\\nShow rate over 65%"]
+  C --> D["CONVERT\\nPaid: full or 4-session trial"]
+  D --> E["ONBOARD\\nAccounts, mentor, slot, kit in 48h"]
+  E --> F["DELIVER\\n40-week core loop\\nsession, worksheet, points, parent proof"]
+  F --> G["RETAIN\\nWeekly parent proof + NPS at S8\\nDunning ladder on installments"]
+  G --> F
+  G --> H["RENEW\\nPitch next track at S32"]
+  H -->|"Re-enrol"| D
+  H -->|"Graduate"| I(("Alumni +\\nreferral loop"))
+  I -.->|"Referral code"| A
+
+  style A fill:#e8f0fe,stroke:#3366cc
+  style D fill:#e6f7ee,stroke:#339955
+  style F fill:#f0f0ff,stroke:#3333cc
+  style H fill:#fff3e0,stroke:#cc8800`},
+
+{ id:'d2', title:'Lead & Demo Funnel', owner:'Growth + Scheduler', color:'#3366CC', code:
+`flowchart TD
+  subgraph SRC["Lead Sources"]
+    M1["Meta Lead Ad\\nInstant Form"]
+    M2["WhatsApp click-to-chat ad"]
+    M3["Website booking page"]
+    M4["Referral code"]
+  end
+
+  M1 --> W1["Webhook to CRM, lead created"]
+  M2 --> W1
+  M3 --> W1
+  M4 --> W1
+  W1 --> CAPI1[/"CAPI event: Lead"/]
+
+  W1 --> T1["T+0 min: WhatsApp auto-reply\\nintro video + demo booking link"]
+  T1 --> T2{"Booked self-serve\\nwithin 30 min?"}
+  T2 -->|"Yes"| BK["Demo booked in demo-mentor pool"]
+  T2 -->|"No"| T3["T+30 min SLA: Sales human call"]
+  T3 --> T4{"Reached?"}
+  T4 -->|"Yes, books"| BK
+  T4 -->|"No"| T5["Drip: Day 1, 3, 7 WhatsApp\\n+ Meta retargeting audience"]
+  T5 --> T6{"Re-engages within 14 days?"}
+  T6 -->|"Yes"| T1
+  T6 -->|"No"| COLD["Cold pool, quarterly reactivation"]
+
+  BK --> CAPI2[/"CAPI event: Schedule"/]
+  BK --> Q1["Qualification tags on booking:\\nchild age, board, timing, budget band"]
+  Q1 --> R1["Reminder cadence:\\nT-24h WhatsApp, T-1h WhatsApp, T-10min call"]
+
+  R1 --> DS["Demo Session on Google Meet\\n20-min sampler: Money and Its Meaning\\nParent required on the call"]
+  DS --> CAPI3[/"CAPI event: Demo Attended"/]
+
+  DS --> NS{"Lead no-show?"}
+  NS -->|"1st"| RB["One free rebook, auto-offered"] --> R1
+  NS -->|"2nd"| COLD
+  DS --> TNS{"Tutor no-show / link failure?"}
+  TNS -->|"Yes"| APO["Apology + priority slot\\nQA incident logged against platform"] --> R1
+
+  DS --> RPT["Demo mentor files scorecard:\\nengagement 1-5, fit, convert / pass"]
+  RPT --> HOT{"Scorecard says?"}
+  HOT -->|"Convert"| SC["Sales call within 24h\\nwith scorecard in hand"]
+  HOT -->|"Pass / unsure"| NUR["Nurture: recorded webinar +\\nparent testimonials, 21-day sequence"]
+  NUR -->|"Warms up"| SC
+  NUR -->|"No"| COLD
+
+  SC --> NEXT(["Next: Conversion chapter"])
+
+  style SRC fill:#e8f0fe,stroke:#3366cc
+  style CAPI1 fill:#fff8e0,stroke:#cc8800
+  style CAPI2 fill:#fff8e0,stroke:#cc8800
+  style CAPI3 fill:#fff8e0,stroke:#cc8800
+  style DS fill:#f0f0ff,stroke:#3333cc`},
+
+{ id:'d3', title:'Conversion, Payment & Onboarding', owner:'Sales + Admin', color:'#2E9E63', code:
+`flowchart TD
+  SC["Sales call, anchored on demo scorecard"] --> OFF{"Offer accepted?"}
+  OFF -->|"Full pay"| PAYF["Full payment via gateway"]
+  OFF -->|"Hesitant"| TRIAL["Paid trial: 4 sessions\\ncredited against full fee if converts"]
+  OFF -->|"No"| WB["Win-back sequence 21 days"] --> EXIT1(("Exit / cold pool"))
+
+  PAYF --> CAPI4[/"CAPI event: Purchase + value"/]
+  TRIAL --> CAPI4
+
+  PAYF --> LED["Revenue-In ledger entry\\nFinance /finance/payments"]
+  TRIAL --> LED
+
+  PAYF --> GW{"Gateway failure?"}
+  GW -->|"Yes"| RTY["Retry link on WhatsApp,\\nmanual UPI invoice fallback"] --> PAYF
+
+  TRIAL --> TS["Trial sessions run, same mentor policy"]
+  TS --> TD{"Converts by session 4?"}
+  TD -->|"Yes"| BAL["Pays balance, same mentor + slot"] --> LED
+  TD -->|"Undecided"| GRC["7-day read-only grace + 1 sales call"] --> TD
+  TD -->|"No"| WB
+
+  LED --> ONB1["48-HOUR ONBOARDING SLA"]
+  ONB1 --> ONB2["Parent + Student accounts\\nAdmin links parent-student /admin/users"]
+  ONB2 --> ONB3["Credentials on WhatsApp\\nsingle-login variant if shared device"]
+  ONB3 --> MEN{"Demo mentor has slot capacity?"}
+  MEN -->|"Yes, default"| MA["Demo mentor becomes mentor\\ncontinuity = conversion insurance"]
+  MEN -->|"No"| MB["Scheduler offers 2-3 mentor profiles\\nparent picks, never force-assigned"]
+  MA --> SLOT["Recurring weekly slot locked\\nScheduler /scheduler/book"]
+  MB --> SLOT
+  SLOT --> KIT["Welcome kit + first worksheet dispatched\\nShiprocket, address verified at checkout"]
+  KIT --> ADDR{"Address verification fails?"}
+  ADDR -->|"Yes"| FIXA["WhatsApp form to parent, re-verify"] --> KIT
+  KIT --> INTL{"International, e.g. Dubai?"}
+  INTL -->|"Yes"| IR["Intl route: digital-first kit,\\nphysical follows in 2-3 weeks"]
+  KIT --> DONE(["Next: Core Loop chapter"])
+
+  RFD{"Refund requested?"}
+  LED -.-> RFD
+  RFD -->|"Within window"| RAPP["Admin approves, gateway refund\\nledger reversal entry"]
+  RFD -->|"Outside window / dispute"| RCOMP["Admin + Finance review,\\ncredit compensation: makeup or webinar pass"]
+
+  style CAPI4 fill:#fff8e0,stroke:#cc8800
+  style ONB1 fill:#e6f7ee,stroke:#339955
+  style LED fill:#e0ffe8,stroke:#009966`},
+
+{ id:'d4', title:'Core Weekly Loop', owner:'Teachers + Parent Success', color:'#4747C2', code:
+`flowchart TD
+  R0["Reminders: T-24h parent WhatsApp\\nT-1h student + mentor"] --> S1["Mentor opens session card /session/:id\\nPPT + Teacher Guide preloaded"]
+  S1 --> S2["Live session, Google Meet\\nConnect-QA button visible to both sides"]
+  S2 --> S3["Mentor marks attendance +\\nscores 3 activities: 5 + 10 + 10 pts"]
+  S3 --> S4["Session report filed before leaving card\\nobjectives met, mood, follow-ups"]
+  S4 --> AI["AI transcript pipeline"]
+  AI --> PW["PARENT WHATSAPP SUMMARY\\nwhat we learned, activity scores,\\nnext worksheet, one mentor comment"]
+  S4 --> WD["Worksheet auto-dispatched to student"]
+  WD --> SU{"Student submits before next session?"}
+  SU -->|"Yes"| MR["Mentor reviews + scores\\nbefore next session, hard SLA"]
+  SU -->|"No"| NUDGE["Auto-nudge D+2, parent copy D+4"]
+  NUDGE --> SU2{"Still nothing?"}
+  SU2 -->|"Yes"| INC["Marked incomplete, parent notified\\naffects points, never blocks the class"]
+  MR --> PTS["Points + badges to ledger /my/rewards"]
+  S3 --> PTS
+  PTS --> RATE["Parent rates session 1-5 /my/ratings"]
+  RATE --> NXT["Next week"] --> R0
+
+  MRSLA{"Mentor review SLA missed?"}
+  MR -.-> MRSLA
+  MRSLA -->|"Yes"| ESC1["Flag to QA + Scheduler\\ncounts against mentor tier"]
+
+  PTS --> REDEEM["Parent redeems points for merch\\nvendor fulfilment + tracking"]
+  REDEEM --> OOS{"Out of stock / dispute?"}
+  OOS -->|"Yes"| ADR["Admin resolution + credit back"]
+
+  MILE1{"Session 8?"}
+  NXT -.-> MILE1
+  MILE1 -->|"Yes"| NPS["Parent NPS survey + progress call\\ndetractors get callback in 48h"]
+  MILE2{"Session 32?"}
+  NXT -.-> MILE2
+  MILE2 -->|"Yes"| RENEW["Renewal motion opens:\\nprogress report + next-track pitch"]
+
+  style PW fill:#e6f7ee,stroke:#339955,stroke-width:3px
+  style S2 fill:#f0f0ff,stroke:#3333cc
+  style NPS fill:#fff3e0,stroke:#cc8800
+  style RENEW fill:#fff3e0,stroke:#cc8800`},
+
+{ id:'d5', title:'Exceptions, Scheduling & QA', owner:'Scheduler + QA', color:'#C43D3D', code:
+`flowchart TD
+  subgraph RESCH["Rescheduling policy"]
+    A1{"Change requested?"}
+    A1 -->|"Over 24h before, same-mentor slot free"| A2["Self-serve rebook, no human"]
+    A1 -->|"Over 24h, no same-mentor slot"| A3["Scheduler assigns substitute\\nparent may decline: week paused, resumes"]
+    A1 -->|"Under 24h by student"| A4["Auto NO-SHOW\\nsession forfeited, no makeup\\nstated in T-24h reminder"]
+    A1 -->|"By mentor, any time"| A5["Scheduler notified, substitute assigned\\nmentor strike logged, 3 strikes = tier review"]
+  end
+
+  subgraph FAULT["Platform-fault protection"]
+    B1{"Mentor no-show / Meet crash / QA terminates?"}
+    B1 -->|"Platform fault"| B2["Credit ledger issues makeup pass\\ncan exceed 1-per-week limit\\nQA incident auto-logged"]
+  end
+
+  subgraph CHANGE["Mentor change requests"]
+    C1{"Who is asking?"}
+    C1 -->|"Student or parent wants new mentor"| C2["Scheduler review under 48h, reassign"]
+    C1 -->|"Mentor wants student removed, behaviour"| C3["QA review, reassign or escalate to Admin"]
+    C1 -->|"Mentor quits"| C4["Reassignment workflow:\\naffected parents pick new slot from\\navailable pool, self-serve not manual"]
+    C1 -->|"Mentor wants routine change"| C5["Only via Scheduler, routine lock"]
+  end
+
+  subgraph QA["QA and Safety, always-on"]
+    Q1["Signals in: chat keyword or AI flag,\\ntranscript anomaly, rating 2 stars or less,\\nConnect-QA button, missed-review flags"]
+    Q1 --> Q2["QA inbox /qa/inbox, severity low med high"]
+    Q2 --> Q3["Audit /qa/audit/:id\\nreport + recording + worksheet + ratings"]
+    Q3 --> Q4{"Outcome"}
+    Q4 -->|"Low"| Q5["Note to mentor, closes"]
+    Q4 -->|"Medium"| Q6["Mentor coaching + 2-week re-audit"]
+    Q4 -->|"High"| Q7["Session suspension option +\\nAdmin escalation if unresolved 72h"]
+    Q8["Proactive: sampled live drop-ins /qa/schedule\\ntarget 5 percent of weekly sessions"]
+    Q9["Safety hard rule: any child-safety flag =\\ninstant session end + Admin same-day"]
+  end
+
+  subgraph WSEX["Worksheet and logistics exceptions"]
+    W1{"Physical kit late by session day?"}
+    W1 -->|"Yes"| W2["Auto-unlock view-only PDF, class never blocked"]
+    W1 -->|"RTO / failed delivery"| W3["Vendor reship + address re-verification"]
+    W4["Upload before unlock date: button time-locked"]
+  end
+
+  style QA fill:#ffe8e8,stroke:#cc0000
+  style Q9 fill:#ffcccc,stroke:#cc0000,stroke-width:2px
+  style FAULT fill:#fff8e0,stroke:#cc8800`},
+
+{ id:'d6', title:'Money Map & Renewal', owner:'Finance + Sales', color:'#0B8A6D', code:
+`flowchart TD
+  subgraph IN["REVENUE-IN LEDGER /finance/payments"]
+    P1["Full payments"] --> RL["Revenue ledger"]
+    P2["Trial payments + balance top-ups"] --> RL
+    P3["Installments"] --> RL
+    P4["Renewals, next track"] --> RL
+    RL --> RREC["Refunds / chargebacks, reversal entries"]
+  end
+
+  subgraph DUN["Installment dunning ladder"]
+    D0["D0 due: auto WhatsApp reminder"] --> D3x{"Paid by D+3?"}
+    D3x -->|"No"| D3["D+3: second reminder + easy-pay link"]
+    D3 --> D7x{"Paid by D+7?"}
+    D7x -->|"No"| D7["D+7: Parent Success human call\\noffer split or date shift"]
+    D7 --> D10x{"Paid by D+10?"}
+    D10x -->|"No"| D10["Suspend access, slot held 14 days\\nsessions pause, never mid-week cutoff"]
+    D10 --> RES{"Pays within 14 days?"}
+    RES -->|"Yes"| BACK["Resume same mentor + slot"]
+    RES -->|"No"| CHN["Churn: exit interview +\\npartial-refund or credit-retention policy"]
+  end
+
+  P3 --- D0
+
+  subgraph OUT["PAYOUT-OUT LEDGER /finance/earnings"]
+    E1["Completed sessions x hourly rate\\nrate on mentor profile /finance/rates"] --> PL["Payout ledger per mentor"]
+    E2["Tier multiplier: rating + QA score +\\nutilization = Bronze Silver Gold rate"] --> PL
+    E3["Deductions: verified no-show strikes"] --> PL
+    PL --> PAYRUN["Monthly payout run, 1st week"]
+    V1["Vendor invoices: print, courier, merch"] --> VP["Vendor payments"]
+  end
+
+  RL --> REC["MONTHLY RECONCILIATION\\nRevenue-in minus payouts minus vendor\\nminus refunds = gross margin /admin/reports"]
+  PL --> REC
+  VP --> REC
+  REC --> KPI["Investor pack: MRR, collection rate,\\nCAC vs LTV, mentor cost pct, refund pct"]
+
+  subgraph RNW["Renewal motion, opens at Session 32"]
+    R1["Auto progress report:\\n40-week scorecard, points, worksheets"] --> R2["Parent Success call, pitch next track"]
+    R2 --> R3{"Decision by Session 38"}
+    R3 -->|"Renews"| R4["Next-track payment to Revenue ledger\\nsame mentor honoured if available"]
+    R3 -->|"Undecided"| R5["Final sessions 39-40 + certificate ship\\n+ 14-day alumni-price window"]
+    R3 -->|"Exits"| R6["Graduate: certificate + referral code\\nreferral = 1 free session per converted lead"]
+  end
+  R4 --> RL
+
+  style REC fill:#e0ffe8,stroke:#009966,stroke-width:3px
+  style DUN fill:#fff3e0,stroke:#cc8800
+  style RNW fill:#f8f0ff,stroke:#9933cc`}
+]};
+
+/* ── state ─────────────────────────────── */
+let cur = 0, zoom = 1, renderSeq = 0, lastGoodSVG = {};
+const $ = id => document.getElementById(id);
+const codeEl = $('code'), canvas = $('canvas'), statusEl = $('status');
+
+mermaid.initialize({ startOnLoad:false, securityLevel:'loose', theme:'default',
+  flowchart:{ useMaxWidth:false, htmlLabels:true, curve:'basis' }, fontFamily:'Inter, sans-serif' });
+
+/* ── sidebar ───────────────────────────── */
+function drawChapters(){
+  $('chapterList').innerHTML = project.diagrams.map((d,i)=>`
+    <button class="chap ${i===cur?'on':''} ${d._dirty?'dirty':''}" style="--c:${d.color}" onclick="switchTo(${i})">
+      <span class="no">${String(i+1).padStart(2,'0')}</span>
+      <span><span class="t">${esc(d.title)}</span><br><span class="owner">${esc(d.owner)}</span></span>
+    </button>`).join('');
+}
+function switchTo(i){
+  project.diagrams[cur].code = codeEl.value;
+  cur = i; loadCurrent();
+}
+function loadCurrent(){
+  const d = project.diagrams[cur];
+  codeEl.value = d.code;
+  document.documentElement.style.setProperty('--acc', d.color);
+  $('sheetHead').innerHTML = `<span class="no">${String(cur+1).padStart(2,'0')}</span><span class="t">${esc(d.title)}</span><span class="owner">${esc(d.owner)}</span>`;
+  drawChapters(); render(true);
+}
+
+/* ── rendering ─────────────────────────── */
+let debounce;
+codeEl.addEventListener('input', ()=>{ project.diagrams[cur].code = codeEl.value; markDirty(cur); clearTimeout(debounce); debounce = setTimeout(()=>render(false), 450); scheduleAutosave(); });
+codeEl.addEventListener('keydown', e=>{ if(e.key==='Tab'){ e.preventDefault();
+  const s=codeEl.selectionStart, v=codeEl.value; codeEl.value=v.slice(0,s)+'  '+v.slice(codeEl.selectionEnd);
+  codeEl.selectionStart=codeEl.selectionEnd=s+2; codeEl.dispatchEvent(new Event('input')); }});
+
+async function render(fit){
+  const d = project.diagrams[cur], seq = ++renderSeq, t0 = performance.now();
+  try{
+    await mermaid.parse(d.code);
+    const { svg } = await mermaid.render('mm-'+seq, d.code);
+    if(seq !== renderSeq) return;
+    canvas.innerHTML = svg; lastGoodSVG[d.id] = svg;
+    statusEl.textContent = 'Valid — rendered ' + new Date().toLocaleTimeString();
+    statusEl.className = 'editor-status ok';
+    $('renderTime').textContent = Math.round(performance.now()-t0)+' ms';
+    if(fit) zoomFit(); else applyZoom();
+  }catch(err){
+    if(seq !== renderSeq) return;
+    const msg = String(err.message || err).split('\n').slice(0,3).join(' · ');
+    statusEl.textContent = 'Syntax error: ' + msg;
+    statusEl.className = 'editor-status err';
+    if(!lastGoodSVG[d.id]) canvas.innerHTML = `<div class="render-err"><strong>Can't render yet.</strong><br><code>${esc(msg)}</code></div>`;
+  }
+}
+
+/* ── zoom ──────────────────────────────── */
+function applyZoom(){ canvas.style.transform = `scale(${zoom})`; $('zoomLabel').textContent = Math.round(zoom*100)+'%'; }
+function zoomBy(d){ zoom = Math.min(3, Math.max(0.2, zoom + d)); applyZoom(); }
+function zoomFit(){
+  const svg = canvas.querySelector('svg'); if(!svg) return;
+  const wrap = $('canvasWrap'), bw = svg.getBBox ? svg.getBoundingClientRect().width/zoom : svg.clientWidth;
+  zoom = Math.min(1.4, Math.max(0.2, (wrap.clientWidth - 60) / (bw || 1)));
+  applyZoom(); $('zoomLabel').textContent = 'Fit';
+}
+
+/* ── splitter drag ─────────────────────── */
+(()=>{ const sp=$('splitter'), pe=$('paneEditor'); let drag=false;
+  sp.addEventListener('mousedown',()=>{drag=true;document.body.style.userSelect='none'});
+  window.addEventListener('mouseup',()=>{drag=false;document.body.style.userSelect=''});
+  window.addEventListener('mousemove',e=>{ if(!drag)return;
+    const r=$('work').getBoundingClientRect(); const pct=Math.min(75,Math.max(20,(e.clientX-r.left)/r.width*100));
+    pe.style.flex=`0 0 ${pct}%`; });
+})();
+
+/* ── modes ─────────────────────────────── */
+function setMode(m){ document.body.className='mode-'+m;
+  ['mEdit','mSplit','mView'].forEach(id=>$(id).classList.remove('on'));
+  $({edit:'mEdit',split:'mSplit',view:'mView'}[m]).classList.add('on');
+  if(m!=='edit') setTimeout(()=>zoomFit(),50);
+}
+
+/* ── downloads ─────────────────────────── */
+function currentSVG(){ const d=project.diagrams[cur]; return lastGoodSVG[d.id] || null; }
+function slug(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60); }
+function saveBlob(blob, name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
+
+function downloadSVG(){ const s=currentSVG(); if(!s) return toast('Fix the syntax error first');
+  saveBlob(new Blob([s],{type:'image/svg+xml'}), slug(project.diagrams[cur].title)+'.svg'); toast('SVG downloaded'); }
+
+function downloadPNG(){ const s=currentSVG(); if(!s) return toast('Fix the syntax error first');
+  const img=new Image(), scale=3;
+  const svgBlob=new Blob([s],{type:'image/svg+xml;charset=utf-8'}), url=URL.createObjectURL(svgBlob);
+  img.onload=()=>{ const c=document.createElement('canvas');
+    c.width=img.naturalWidth*scale; c.height=img.naturalHeight*scale;
+    const ctx=c.getContext('2d'); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,c.width,c.height);
+    ctx.scale(scale,scale); ctx.drawImage(img,0,0);
+    c.toBlob(b=>{ saveBlob(b, slug(project.diagrams[cur].title)+'.png'); toast('PNG downloaded (3x)'); },'image/png');
+    URL.revokeObjectURL(url); };
+  img.onerror=()=>toast('PNG export failed, use SVG instead');
+  img.src=url; }
+
+function downloadCode(){ saveBlob(new Blob([codeEl.value],{type:'text/plain'}), slug(project.diagrams[cur].title)+'.mmd'); toast('.mmd downloaded'); }
+function copyCode(){ navigator.clipboard.writeText(codeEl.value).then(()=>toast('Code copied, paste into mermaid.ai')); }
+
+function exportProject(){ project.diagrams[cur].code = codeEl.value;
+  const clean = { name: project.name, diagrams: project.diagrams.map(({_dirty, ...d})=>d) };
+  saveBlob(new Blob([JSON.stringify(clean,null,2)],{type:'application/json'}), project.name+'.json');
+  clearDirty(); toast('Project saved as .json — reopen it any time'); }
+
+function importFile(file){ if(!file) return; const rd=new FileReader();
+  rd.onload=()=>{ const txt=rd.result;
+    if(file.name.endsWith('.json')){
+      try{ const p=JSON.parse(txt);
+        if(!Array.isArray(p.diagrams)||!p.diagrams.length) throw 0;
+        project.name=p.name||project.name; project.diagrams=p.diagrams.map((d,i)=>({
+          id:d.id||'d'+(i+1), title:d.title||('Diagram '+(i+1)), owner:d.owner||'Team',
+          color:d.color||PALETTE[i%PALETTE.length], code:d.code||'flowchart TD\n  A["Start"]'}));
+        cur=0; lastGoodSVG={}; loadCurrent(); toast('Project opened: '+project.diagrams.length+' diagrams');
+      }catch{ toast('Not a valid Flow Studio project file'); }
+    } else {
+      project.diagrams.push({ id:'d'+Date.now(), title:file.name.replace(/\.\w+$/,''), owner:'Imported',
+        color:PALETTE[project.diagrams.length%PALETTE.length], code:txt.replace(/```mermaid\n?|```/g,'').trim() });
+      cur=project.diagrams.length-1; loadCurrent(); toast('Diagram imported');
+    }};
+  rd.readAsText(file); }
+
+/* ── diagram management ────────────────── */
+function openNew(){ dialogForm('New diagram', {title:'Untitled flow', owner:'Team'}, v=>{
+  project.diagrams.push({ id:'d'+Date.now(), title:v.title, owner:v.owner,
+    color:PALETTE[project.diagrams.length%PALETTE.length],
+    code:'flowchart TD\n  A["Start"] --> B{"Decision?"}\n  B -->|"Yes"| C["Do the thing"]\n  B -->|"No"| D["Do the other thing"]' });
+  cur=project.diagrams.length-1; loadCurrent(); markDirty(cur); scheduleAutosave(); }); }
+
+function renameCurrent(){ const d=project.diagrams[cur];
+  dialogForm('Rename diagram', {title:d.title, owner:d.owner}, v=>{ d.title=v.title; d.owner=v.owner; loadCurrent(); markDirty(cur); scheduleAutosave(); }); }
+
+function deleteCurrent(){ if(project.diagrams.length===1) return toast('Keep at least one diagram');
+  dialogConfirm(`Delete “${project.diagrams[cur].title}”? This can't be undone (unless you saved the project or it's synced to Sheets).`, ()=>{
+    project.diagrams.splice(cur,1); cur=Math.max(0,cur-1); loadCurrent(); markDirty(cur); scheduleAutosave(); toast('Diagram deleted'); }); }
+
+/* ── dialogs ───────────────────────────── */
+function dialogForm(title, vals, onOk){
+  $('dlgBody').innerHTML=`<h3>${esc(title)}</h3>
+    <label for="fT">Title</label><input id="fT" value="${esc(vals.title)}">
+    <label for="fO">Owner team, shown on the print header</label><input id="fO" value="${esc(vals.owner)}">
+    <div class="row"><button class="btn ghost" onclick="dlg.close()">Cancel</button>
+    <button class="btn go" id="fGo">Save</button></div>`;
+  $('dlg').showModal(); $('fT').select();
+  $('fGo').onclick=()=>{ onOk({title:$('fT').value.trim()||'Untitled', owner:$('fO').value.trim()||'Team'}); $('dlg').close(); };
+}
+function dialogConfirm(msg, onOk){
+  $('dlgBody').innerHTML=`<h3>Are you sure?</h3><p class="hint">${esc(msg)}</p>
+    <div class="row"><button class="btn ghost" onclick="dlg.close()">Cancel</button>
+    <button class="btn go" id="cGo" style="background:#C43D3D">Delete</button></div>`;
+  $('dlg').showModal();
+  $('cGo').onclick=()=>{ onOk(); $('dlg').close(); };
+}
+
+/* ── printing ──────────────────────────── */
+async function buildPrintPages(indices){
+  const area=$('printArea'); area.innerHTML='';
+  for(const i of indices){
+    const d=project.diagrams[i];
+    let svg = lastGoodSVG[d.id];
+    if(!svg){ try{ const r=await mermaid.render('pr-'+i+'-'+Date.now(), d.code); svg=r.svg; lastGoodSVG[d.id]=svg; }
+      catch{ svg=`<p style="color:#C43D3D">Diagram “${esc(d.title)}” has a syntax error and was skipped.</p>`; } }
+    const pg=document.createElement('div'); pg.className='ppage'; pg.style.setProperty('--pc', d.color);
+    pg.innerHTML=`<div class="phead"><span class="no">${String(i+1).padStart(2,'0')}</span>
+      <span class="t">${esc(d.title)}</span><span class="own">Owner: ${esc(d.owner)}</span></div>
+      <div class="pbody">${svg}</div>
+      <div class="pfoot"><span>Financial Literacy 101 · Ops Handbook</span><span>Page ${indices.indexOf(i)+1} of ${indices.length} · printed ${new Date().toLocaleDateString()}</span></div>`;
+    area.appendChild(pg);
+  }
+}
+async function printCurrent(){ project.diagrams[cur].code=codeEl.value; await buildPrintPages([cur]); window.print(); }
+async function printAll(){ project.diagrams[cur].code=codeEl.value; await buildPrintPages(project.diagrams.map((_,i)=>i)); window.print(); }
+
+/* ── utils ─────────────────────────────── */
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2600); }
+
+/* ═════════════════════════════════════════════════════════════
+   GOOGLE SHEETS SYNC (no backend of ours — your own Google Apps
+   Script Web App is the endpoint; data lives in YOUR spreadsheet)
+   ═════════════════════════════════════════════════════════════ */
+let gsUrl = '', gsAuto = true, gsBusy = false, autosaveTimer = null, lastSynced = null;
+
+const APPS_SCRIPT_CODE = `const SHEET='diagrams', HISTORY='history';
+function doGet(e){
+  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  const sh=ss.getSheetByName(SHEET);
+  if(!sh||sh.getLastRow()<2) return out({name:ss.getName(),diagrams:[]});
+  const rows=sh.getRange(2,1,sh.getLastRow()-1,5).getValues();
+  return out({name:ss.getName(),diagrams:rows.filter(r=>r[0]).map(r=>({
+    id:String(r[0]),title:String(r[1]),owner:String(r[2]),
+    color:String(r[3]),code:String(r[4])}))});
+}
+function doPost(e){
+  const p=JSON.parse(e.postData.contents);
+  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  const sh=ss.getSheetByName(SHEET)||ss.insertSheet(SHEET);
+  sh.clearContents();
+  const now=new Date();
+  const rows=[['id','title','owner','color','code','updated_at']]
+    .concat(p.diagrams.map(d=>[d.id,d.title,d.owner,d.color,d.code,now]));
+  sh.getRange(1,1,rows.length,6).setValues(rows);
+  const h=ss.getSheetByName(HISTORY)||ss.insertSheet(HISTORY);
+  if(h.getLastRow()===0)h.appendRow(['saved_at','diagram_id','title','code']);
+  p.diagrams.forEach(d=>h.appendRow([now,d.id,d.title,d.code]));
+  return out({ok:true,saved:p.diagrams.length});
+}
+function out(o){return ContentService.createTextOutput(JSON.stringify(o))
+  .setMimeType(ContentService.MimeType.JSON);}`;
+
+function markDirty(i){ project.diagrams[i]._dirty = true; drawChapters(); }
+function clearDirty(){ project.diagrams.forEach(d=>d._dirty=false); drawChapters(); }
+function hasDirty(){ return project.diagrams.some(d=>d._dirty); }
+
+function setChip(txt, color){ $('gsChip').textContent = txt; $('gsBtn').style.borderColor = color||'#2A3B54'; }
+
+function openSheetsSetup(){
+  $('dlgBody').innerHTML = `<h3>Connect Google Sheets</h3>
+    <ol class="gs-steps">
+      <li>Create a Google Sheet → <b>Extensions → Apps Script</b>.</li>
+      <li>Delete what's there, paste this, and save:</li>
+    </ol>
+    <div class="gs-code">${esc(APPS_SCRIPT_CODE)}</div>
+    <div class="gs-row"><button class="btn ghost" style="padding:6px 12px;font-size:12px" onclick="navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(()=>toast('Script copied'))">Copy script</button></div>
+    <ol class="gs-steps" start="3">
+      <li><b>Deploy → New deployment → Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Click Deploy and authorize.</li>
+      <li>Copy the Web app URL (ends in <b>/exec</b>) and paste it below:</li>
+    </ol>
+    <label for="gsIn">Web app URL</label>
+    <div class="gs-row"><input id="gsIn" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(gsUrl)}"></div>
+    <label class="switch"><input type="checkbox" id="gsAutoCb" ${gsAuto?'checked':''}> Auto-save edits to the Sheet (4s after you stop typing)</label>
+    <p class="hint">Your diagrams live in the <b>diagrams</b> tab; every save also appends a snapshot to a <b>history</b> tab, so past edits are recoverable. Anyone with this URL can read/write the sheet data — treat it like a password.</p>
+    <div class="row">
+      <button class="btn ghost" onclick="dlg.close()">Close</button>
+      <button class="btn ghost" id="gsLink" ${gsUrl?'':'disabled'} onclick="copyConnectedLink()">Copy connected link</button>
+      <button class="btn ghost" id="gsLoad" ${gsUrl?'':'disabled'} onclick="loadFromSheets()">Load from Sheet</button>
+      <button class="btn go" id="gsConnect">Connect & test</button>
+    </div>`;
+  $('dlg').showModal();
+  $('gsConnect').onclick = async ()=>{
+    const u = $('gsIn').value.trim();
+    if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)) return toast('That does not look like an Apps Script /exec URL');
+    gsUrl = u; gsAuto = $('gsAutoCb').checked;
+    setChip('Sheets: testing…');
+    try{
+      const r = await fetch(gsUrl); const j = await r.json();
+      if(!('diagrams' in j)) throw 0;
+      setChip('Sheets: connected', '#2E9E63'); $('gsSave').style.display='inline-flex';
+      $('gsLoad').disabled = false; $('gsLink').disabled = false;
+      toast(j.diagrams.length ? `Connected — sheet has ${j.diagrams.length} diagrams. Use “Load from Sheet” to open them, or “Sync now” to overwrite with what's here.` : 'Connected — sheet is empty. Click “Sync now” to push your diagrams.');
+    }catch{ setChip('Sheets: error', '#C43D3D'); toast('Could not reach it. Check the deployment is a Web app with access set to “Anyone”.'); }
+  };
+  $('gsAutoCb').onchange = e => gsAuto = e.target.checked;
+}
+
+async function saveToSheets(silent){
+  if(!gsUrl) return openSheetsSetup();
+  if(gsBusy) return;
+  project.diagrams[cur].code = codeEl.value;
+  gsBusy = true; setChip('Sheets: saving…', '#C47F1D');
+  try{
+    const body = JSON.stringify({ name: project.name,
+      diagrams: project.diagrams.map(({_dirty, ...d})=>d) });
+    const r = await fetch(gsUrl, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body });
+    const j = await r.json();
+    if(!j.ok) throw 0;
+    lastSynced = new Date(); clearDirty();
+    setChip('Sheets: synced ' + lastSynced.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}), '#2E9E63');
+    if(!silent) toast(`Saved ${j.saved} diagrams to your Google Sheet`);
+  }catch{
+    setChip('Sheets: save failed', '#C43D3D');
+    toast('Save to Sheets failed — edits are still here. Check your connection, or use Save project (.json) as backup.');
+  }finally{ gsBusy = false; }
+}
+
+async function loadFromSheets(){
+  if(!gsUrl) return;
+  if(hasDirty() && !confirm('Loading from the Sheet will replace unsaved edits here. Continue?')) return;
+  setChip('Sheets: loading…', '#C47F1D');
+  try{
+    const r = await fetch(gsUrl); const j = await r.json();
+    if(!Array.isArray(j.diagrams) || !j.diagrams.length){ setChip('Sheets: connected', '#2E9E63'); return toast('The sheet is empty — nothing to load'); }
+    project.name = j.name || project.name;
+    project.diagrams = j.diagrams.map((d,i)=>({ id:d.id||'d'+(i+1), title:d.title||('Diagram '+(i+1)),
+      owner:d.owner||'Team', color:d.color||PALETTE[i%PALETTE.length], code:d.code||'flowchart TD\n  A["Empty"]' }));
+    cur = 0; lastGoodSVG = {}; loadCurrent(); clearDirty();
+    lastSynced = new Date();
+    setChip('Sheets: synced ' + lastSynced.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}), '#2E9E63');
+    $('dlg').close(); toast(`Loaded ${j.diagrams.length} diagrams from your Google Sheet`);
+  }catch{ setChip('Sheets: error', '#C43D3D'); toast('Could not load from the Sheet'); }
+}
+
+function scheduleAutosave(){
+  if(!gsUrl || !gsAuto) return;
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(()=>saveToSheets(true), 4000);
+}
+
+function copyConnectedLink(){
+  const base = location.href.split('?')[0];
+  navigator.clipboard.writeText(base + '?gs=' + encodeURIComponent(gsUrl))
+    .then(()=>toast('Link copied — bookmark it; opening it auto-connects and loads your Sheet'));
+}
+
+/* keyboard: Ctrl/Cmd+S syncs to Sheets when connected, else downloads .json; Ctrl/Cmd+P prints */
+window.addEventListener('keydown', e=>{
+  if((e.ctrlKey||e.metaKey) && e.key==='s'){ e.preventDefault(); gsUrl ? saveToSheets(false) : exportProject(); }
+  if((e.ctrlKey||e.metaKey) && e.key==='p'){ e.preventDefault(); printCurrent(); }
+});
+window.addEventListener('beforeunload', e=>{ if(hasDirty()){ e.preventDefault(); e.returnValue=''; } });
+
+/* boot: ?gs=<web-app-url> auto-connects and auto-loads */
+loadCurrent();
+(async ()=>{
+  const p = new URLSearchParams(location.search).get('gs');
+  if(!p) return;
+  gsUrl = p; setChip('Sheets: connecting…', '#C47F1D'); $('gsSave').style.display='inline-flex';
+  await loadFromSheets();
+})();
+</script>
+</body>
+</html>
